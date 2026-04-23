@@ -1,0 +1,39 @@
+global:
+  resolve_timeout: 5m
+
+# ===================================================
+# ROUTAGE : vers quel receiver envoyer chaque alerte
+# ===================================================
+route:
+  group_by: ['alertname', 'severity']
+  group_wait: 10s        # Attendre 10s avant d'envoyer (grouper les alertes)
+  group_interval: 10m    # Ré-envoyer toutes les 10 min si toujours actif
+  repeat_interval: 1h    # Répéter l'alerte toutes les 1h si non résolue
+  receiver: 'web.hook'
+
+  routes:
+    # Les alertes critiques vont vers le receiver "critical"
+    - match:
+        severity: critical
+      receiver: 'web.hook'
+      group_wait: 5s
+
+# ===================================================
+# RECEIVERS : comment notifier (webhook ici = simple)
+# ===================================================
+receivers:
+  - name: 'web.hook'
+    webhook_configs:
+      - url: 'http://localhost:5001/webhook'
+        send_resolved: true
+
+# ===================================================
+# INHIBITION : éviter le spam si alertes liées
+# ===================================================
+inhibit_rules:
+  # Si l'app est DOWN (critical), on inhibe les alertes de perf (warning)
+  - source_match:
+      severity: 'critical'
+    target_match:
+      severity: 'warning'
+    equal: ['job']

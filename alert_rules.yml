@@ -1,0 +1,60 @@
+groups:
+  - name: node_app_alerts
+    rules:
+
+      # ALERTE 1 : L'application est down depuis plus de 1 minute
+      - alert: AppDown
+        expr: up{job="mon-app"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Application mon-app est DOWN"
+          description: "L'application mon-app ne répond plus depuis plus de 1 minute."
+
+      # ALERTE 2 : Taux d'erreur HTTP trop élevé (>10% d'erreurs 5xx)
+      - alert: HighErrorRate
+        expr: |
+          rate(http_requests_total{status=~"5.."}[5m])
+          /
+          rate(http_requests_total[5m]) > 0.1
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Taux d'erreur HTTP élevé"
+          description: "Plus de 10% des requêtes retournent une erreur 5xx."
+
+      # ALERTE 3 : CPU système trop élevé (>80%)
+      - alert: HighCPUUsage
+        expr: 100 - (avg by(instance) (rate(node_cpu_seconds_total{mode="idle"}[5m])) * 100) > 80
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "CPU élevé sur {{ $labels.instance }}"
+          description: "Utilisation CPU > 80% depuis 5 minutes."
+
+      # ALERTE 4 : Mémoire RAM presque pleine (>85%)
+      - alert: HighMemoryUsage
+        expr: |
+          (1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)) * 100 > 85
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Mémoire RAM critique"
+          description: "Utilisation RAM > 85% depuis 5 minutes."
+
+  - name: prometheus_alerts
+    rules:
+
+      # ALERTE 5 : Prometheus lui-même est en difficulté
+      - alert: PrometheusDown
+        expr: up{job="prometheus"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Prometheus est DOWN"
+          description: "Le serveur Prometheus ne répond plus."
